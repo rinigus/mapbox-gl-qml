@@ -84,7 +84,7 @@ void TextureNode::resize(const QSize &size, qreal pixelRatio) {
 
     m_fbo.reset(
         new QOpenGLFramebufferObject(fbSize, QOpenGLFramebufferObject::CombinedDepthStencil));
-    m_map->setOpenGLFramebufferObject(m_fbo->handle(), fbSize);
+    m_map->setOpenGLFramebufferObject(m_fbo->texture(), fbSize);
 
     TexturePlain *fboTexture = static_cast<TexturePlain *>(texture());
     if (!fboTexture)
@@ -108,10 +108,7 @@ void TextureNode::render(QQuickWindow *window) {
     GLint alignment;
     f->glGetIntegerv(GL_UNPACK_ALIGNMENT, &alignment);
 
-    m_fbo->bind();
     m_map->render();
-    //    m_logo.render();
-    m_fbo->release();
 
     // QTBUG-62861
     f->glPixelStorei(GL_UNPACK_ALIGNMENT, alignment);

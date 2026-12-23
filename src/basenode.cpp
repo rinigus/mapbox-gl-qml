@@ -15,7 +15,6 @@ BaseNode::BaseNode(const QMapLibre::Settings &settings, const QSize &size, qreal
         new QMapLibre::Map(nullptr, settings, size.expandedTo(MIN_TEXTURE_SIZE), pixelRatio));
 
     QObject::connect(m_map.data(), &QMapLibre::Map::needsRendering, item, &QQuickItem::update);
-    QObject::connect(m_map.data(), &QMapLibre::Map::copyrightsChanged, item, &QQuickItem::update);
 }
 
 void BaseNode::resize(const QSize &size, qreal pixelRatio) {

@@ -1,0 +1,26 @@
+#ifndef QMAPLIBRE_TYPES_H
+#define QMAPLIBRE_TYPES_H
+
+#include <QtCore/QPair>
+#include <QtCore/QString>
+#include <QtCore/QVector>
+#include <utility>
+
+namespace QMapLibre {
+
+using Coordinate = QPair<double, double>;
+using CoordinateZoom = QPair<Coordinate, double>;
+
+struct Style {
+    explicit Style(QString url_ = QString(), QString name_ = QString())
+        : url(std::move(url_)), name(std::move(name_)) {}
+
+    QString url;
+    QString name;
+};
+
+using Styles = QVector<Style>;
+
+} // namespace QMapLibre
+
+#endif

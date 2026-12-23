@@ -48,11 +48,8 @@
 #include "qt5/texturenode.h"
 #include "qt6/texturenodeopengl.h"
 
-#include <mbgl/util/constants.hpp>
-
 #include <QDir>
 #include <QFileInfo>
-#include <QFont>
 #include <QGuiApplication>
 #include <QJsonDocument>
 #include <QMutexLocker>
@@ -66,8 +63,6 @@
 #include <QSvgRenderer>
 #include <QVariantMap>
 #include <QtQuick/QQuickWindow>
-
-#include <QMapLibre/Utils>
 
 #include <iostream>
 #include <math.h>
@@ -129,14 +124,6 @@ QQuickItemMapboxGL::QQuickItemMapboxGL(QQuickItem *parent)
 
     m_styleUrl = QStringLiteral("mapbox://styles/mapbox/streets-v10");
     m_styleJson = QString(); // empty
-
-    m_settings.setViewportMode(QMapLibre::Settings::DefaultViewport);
-
-    QFont font;
-    font.setStyleHint(QFont::SansSerif);
-    m_settings.setLocalFontFamily(font.defaultFamily());
-
-    m_settings.setProviderTemplate(QMapLibre::Settings::MapboxProvider);
 
     m_settings.setResourceTransform(
         std::bind(&QQuickItemMapboxGL::resourceTransform, this, std::placeholders::_1));
@@ -294,7 +281,6 @@ void QQuickItemMapboxGL::setError(QString error) {
 
 /// Zoom properties
 void QQuickItemMapboxGL::setMinimumZoomLevel(qreal zoom) {
-    zoom = qMax((qreal)mbgl::util::MIN_ZOOM, zoom);
     zoom = qMin(m_maximumZoomLevel, zoom);
 
     if (m_minimumZoomLevel == zoom)
@@ -309,7 +295,6 @@ void QQuickItemMapboxGL::setMinimumZoomLevel(qreal zoom) {
 qreal QQuickItemMapboxGL::minimumZoomLevel() const { return m_minimumZoomLevel; }
 
 void QQuickItemMapboxGL::setMaximumZoomLevel(qreal zoom) {
-    zoom = qMin((qreal)mbgl::util::MAX_ZOOM, zoom);
     zoom = qMax(m_minimumZoomLevel, zoom);
 
     if (m_maximumZoomLevel == zoom)
@@ -980,9 +965,6 @@ QSGNode *QQuickItemMapboxGL::updatePaintNode(QSGNode *node, UpdatePaintNodeData 
         emit centerChanged(m_center);
     }
 
-    if (m_syncState & GestureInProgressNeedsSync)
-        map->setGestureInProgress(m_gestureInProgress);
-
     if (m_syncState & StyleNeedsSync) {
         if (m_useUrlForStyle)
             map->setStyleUrl(m_styleUrl);
@@ -1040,7 +1022,7 @@ QSGNode *QQuickItemMapboxGL::updatePaintNode(QSGNode *node, UpdatePaintNodeData 
     { // metersPerPixel
         const double tol =
             metersPerPixelTolerance(); // tolerance used when comparing floating point numbers
-        qreal mapmeters = QMapLibre::metersPerPixelAtLatitude(map->coordinate().first, map->zoom());
+        qreal mapmeters = map->metersPerPixel();
         qreal meters = mapmeters * n->mapToQtPixelRatio();
         if (fabs(meters - metersPerPixel()) > tol) {
             m_metersPerPixel = meters;

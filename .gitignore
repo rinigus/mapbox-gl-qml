@@ -33,3 +33,12 @@
 
 # build folder
 build/
+
+*.list
+CMakeFiles/
+moc*.cpp
+rpms/
+Makefile
+install_manifest.txt
+CMakeCache.txt
+cmake_install.cmake

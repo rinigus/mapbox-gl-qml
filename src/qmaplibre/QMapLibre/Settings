@@ -1,0 +1,55 @@
+#ifndef QMAPLIBRE_SETTINGS_H
+#define QMAPLIBRE_SETTINGS_H
+
+#include <QMapLibre/Types>
+
+#include <QtCore/QString>
+
+#include <functional>
+#include <string>
+
+namespace QMapLibre {
+
+class Settings {
+public:
+    using ResourceTransformFunction = std::function<std::string(const std::string &)>;
+
+    unsigned cacheDatabaseMaximumSize() const { return m_cacheMax; }
+    void setCacheDatabaseMaximumSize(unsigned size) { m_cacheMax = size; }
+
+    QString cacheDatabasePath() const { return m_cachePath; }
+    void setCacheDatabasePath(const QString &path) { m_cachePath = path; }
+
+    QString assetPath() const { return m_assetPath; }
+    void setAssetPath(const QString &path) { m_assetPath = path; }
+
+    QString apiKey() const { return m_apiKey; }
+    void setApiKey(const QString &key) { m_apiKey = key; }
+
+    QString apiBaseUrl() const { return m_apiBaseUrl; }
+    void setApiBaseUrl(const QString &url) { m_apiBaseUrl = url; }
+
+    ResourceTransformFunction resourceTransform() const { return m_resourceTransform; }
+    void setResourceTransform(const ResourceTransformFunction &transform) {
+        m_resourceTransform = transform;
+    }
+
+    Styles providerStyles() const {
+        Styles styles;
+        styles.append(Style(QStringLiteral("mapbox://styles/mapbox/streets-v10"),
+                            QStringLiteral("Streets")));
+        return styles;
+    }
+
+private:
+    unsigned m_cacheMax{50 * 1024 * 1024};
+    QString m_cachePath;
+    QString m_assetPath;
+    QString m_apiKey;
+    QString m_apiBaseUrl;
+    ResourceTransformFunction m_resourceTransform;
+};
+
+} // namespace QMapLibre
+
+#endif

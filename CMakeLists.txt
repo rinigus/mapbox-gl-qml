@@ -59,7 +59,11 @@ endif()
 
 message(STATUS "Using Qt${QT_VERSION_MAJOR} (${QT_VERSION})")
 
-find_package(QMapLibre REQUIRED)
+find_path(MAPLIBRE_NATIVE_C_INCLUDE_DIR maplibre_native_c.h)
+find_library(MAPLIBRE_NATIVE_C_LIBRARY maplibre_native_c)
+if(NOT MAPLIBRE_NATIVE_C_INCLUDE_DIR OR NOT MAPLIBRE_NATIVE_C_LIBRARY)
+    message(FATAL_ERROR "libmaplibre_native_c not found")
+endif()
 
 if(USE_CURL_SSL)
 	find_package(PkgConfig REQUIRED)
