@@ -1,0 +1,4 @@
+#ifndef QMAPLIBRE_MAP_WRAPPER_H
+#define QMAPLIBRE_MAP_WRAPPER_H
+#include "map_api.h"
+#endif

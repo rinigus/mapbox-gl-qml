@@ -57,6 +57,12 @@ Item {
 
         //! Holds previous zoom level value
         property double __oldZoom
+        property double __oldBearing: 0
+        property double __oldPitch: 0
+        property double __oldCenterY: 0
+        property double __lastFingerAngle: 0
+        property double __rotationAccum: 0
+        property bool __rotationActive: false
 
         //! Animation properties
         property var    __startTime
@@ -72,6 +78,8 @@ Item {
         readonly property double __deceleration: 20 // zoom units per second
         readonly property double __maxDuration: 3e3 // in ms
         readonly property double __maxChange: 4 // in zoom units
+        readonly property double __rotationThreshold: 10 // degrees
+        readonly property double __minFingerSpan: 8 // pixels
 
         //! Calculate zoom level
         function calcZoomDelta(zoom, percent) {
@@ -103,10 +111,65 @@ Item {
 
         on__AnimationZoomChanged: map.setZoomLevel(__animationZoom, __animationCenter)
 
+        function fingerSpan(pinch) {
+            var dx = pinch.point2.x - pinch.point1.x
+            var dy = pinch.point2.y - pinch.point1.y
+            return Math.sqrt(dx * dx + dy * dy)
+        }
+
+        function pinchHasTwoFingers(pinch) {
+            if (pinch.pointCount !== undefined && pinch.pointCount < 2)
+                return false
+            return fingerSpan(pinch) >= __minFingerSpan
+        }
+
+        function fingerAngle(pinch) {
+            return Math.atan2(pinch.point2.y - pinch.point1.y,
+                              pinch.point2.x - pinch.point1.x) * 180 / Math.PI
+        }
+
+        function unwrapRotationDelta(delta) {
+            while (delta > 180)
+                delta -= 360
+            while (delta < -180)
+                delta += 360
+            // Touch drivers sometimes swap the two points and flip the axis by 180°.
+            if (delta > 90)
+                delta -= 180
+            else if (delta < -90)
+                delta += 180
+            return delta
+        }
+
+        function applyPinchCamera(pinch) {
+            if (!pinchHasTwoFingers(pinch))
+                return
+
+            var angle = fingerAngle(pinch)
+            __rotationAccum += unwrapRotationDelta(angle - __lastFingerAngle)
+            __lastFingerAngle = angle
+
+            var rotation = 0
+            if (__rotationActive || Math.abs(__rotationAccum) >= __rotationThreshold) {
+                __rotationActive = true
+                rotation = __rotationAccum
+            }
+            map.bearing = __oldBearing - rotation
+            if (map.format !== "raster") {
+                map.pitch = __oldPitch - (pinch.center.y - __oldCenterY) * 0.5
+            }
+        }
+
         //! Save previous zoom level when pinch gesture started
         onPinchStarted: {
             pinchAnim.stop()
             __oldZoom = map.zoomLevel;
+            __oldBearing = map.bearing;
+            __oldPitch = map.pitch;
+            __oldCenterY = pinch.center.y;
+            __lastFingerAngle = pinchHasTwoFingers(pinch) ? fingerAngle(pinch) : 0;
+            __rotationAccum = 0;
+            __rotationActive = false;
             __startTime = new Date().getTime();
             __rate = 0;
             __reference = __oldZoom;
@@ -118,6 +181,7 @@ Item {
         onPinchUpdated: {
             var newZoom = calcZoomDelta(__oldZoom, pinch.scale)
             map.setZoomLevel(newZoom, pinch.center)
+            applyPinchCamera(pinch)
             calcRate(newZoom);
             __lastUpdateValue = newZoom;
             __lastUpdateTime = new Date().getTime();
@@ -125,6 +189,9 @@ Item {
 
         //! Update map's zoom level when pinch is finished
         onPinchFinished: {
+            if (!__rotationActive)
+                map.bearing = __oldBearing
+
             var newZoom = calcZoomDelta(__oldZoom, pinch.scale)
             if (integerZoomLevels) {
                 if (newZoom < __oldZoom) {
